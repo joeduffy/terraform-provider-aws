@@ -90,6 +90,12 @@ func resourceKeyPair() *schema.Resource {
 						return ""
 					}
 				},
+				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+					if old == "" || new == "" {
+						return false
+					}
+					return openSSHPublicKeysEqual(old, new)
+				},
 			},
 			names.AttrTags:    tftags.TagsSchema(),
 			names.AttrTagsAll: tftags.TagsSchemaComputed(),
@@ -142,6 +148,7 @@ func resourceKeyPairRead(ctx context.Context, d *schema.ResourceData, meta any) 
 	d.Set("key_name_prefix", create.NamePrefixFromName(aws.ToString(keyPair.KeyName)))
 	d.Set("key_pair_id", keyPair.KeyPairId)
 	d.Set("key_type", keyPair.KeyType)
+	d.Set(names.AttrPublicKey, keyPair.PublicKey)
 
 	setTagsOut(ctx, keyPair.Tags)
 
